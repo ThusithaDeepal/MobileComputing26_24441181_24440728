@@ -1,0 +1,69 @@
+# Adaptive On-Device vs Edge/Cloud Offloading for Mobile Image Classification
+
+MCS4302 Mobile Computing group project.
+
+A Flutter app classifies a photo with MobileNet in one of four modes:
+
+| Mode | Where inference runs |
+|---|---|
+| On-device | TFLite on the phone/emulator |
+| Edge | FastAPI server in Docker on the laptop / LAN |
+| Cloud | The same FastAPI server on a cloud host |
+| Auto | The app measures RTT and uplink bandwidth and picks the fastest location with the Lecture 10 time model: offload if `T_upload + T_server + RTT < T_local` |
+
+Two models are compared: MobileNet V1 float32 (16.9 MB) and uint8 quantised (4.3 MB). The same `.tflite` files are used on the device and on the server.
+
+## Repository structure
+
+```
+mobile_app/            Flutter app (on-device inference, edge/cloud client, Auto mode, benchmark mode)
+backend/               FastAPI inference server + Dockerfile (used as both edge and cloud)
+  app/                 server code
+  models/              downloaded .tflite models (not committed)
+  scripts/             download_models.py
+experiments/
+  scripts/             analysis scripts (pandas, matplotlib)
+  data/                labelled test image set
+  results/             CSV logs and charts
+docs/                  problem statement, architecture, report material
+```
+
+## Quick start: backend (edge server)
+
+```bash
+python backend/scripts/download_models.py        # downloads models into backend/models/
+docker build -t mc-offload-server backend
+docker run -d --name mc-edge -p 8000:8000 mc-offload-server
+curl http://localhost:8000/health
+curl -F "file=@photo.jpg" "http://localhost:8000/classify?model=float"
+```
+
+From the Android emulator, the laptop is reachable at `http://10.0.2.2:8000`.
+
+For the cloud server, deploy the same image and set `SERVER_ROLE=cloud`. Cloud hosts set `PORT` automatically.
+
+### API
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | role, loaded models, sizes |
+| `GET /ping` | tiny response, used to measure RTT |
+| `POST /bandwidth` | raw body upload, used to estimate uplink bandwidth |
+| `POST /classify?model=float\|quant` | multipart `file` → label, confidence, top-5, `decode_ms`, `preprocess_ms`, `inference_ms`, `server_total_ms`, `bytes_received` |
+
+## Experiments
+
+| ID | Question | Measures |
+|---|---|---|
+| E1 | Latency of device vs edge vs cloud under Wi-Fi / 4G / 3G / poor network | mean and p95 total latency |
+| E2 | float32 vs quantised model | accuracy, model size, inference time |
+| E3 | Network cost of offloading | bytes uploaded, raw vs compressed (JPEG quality / resize) |
+| E4 | Break-even bandwidth | measured vs predicted by the time model |
+| E5 | Auto mode | % of decisions that match the best measured option |
+
+## Team
+
+| Student | Responsibility |
+|---|---|
+| Student 1 | Flutter app, on-device TFLite, Auto mode |
+| Student 2 | FastAPI backend, Docker/cloud deploy, experiment scripts and analysis |
