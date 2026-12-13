@@ -21,8 +21,9 @@ mobile_app/ios/Pods/
 *.iml
 .idea/
 
-# Large test images (keep the list file, not the images)
-experiments/data/images/
+# Test images (re-create with experiments/scripts/build_testset.py; manifest.csv is committed)
+experiments/data/testset/*.jpg
+experiments/data/testset/*.part
 
 # OS / editors
 .DS_Store

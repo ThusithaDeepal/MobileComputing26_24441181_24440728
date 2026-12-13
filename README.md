@@ -61,11 +61,12 @@ flutter build apk --release
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-1. **Test set (optional).** Put images and a `manifest.csv` (`filename,class_index`, where the index is the line number in `labels.txt`, 0 = background) in a `testset/` folder, then push it to the phone:
+1. **Test set.** Build the labelled set of 100 ImageNet images and push it to the phone:
    ```bash
-   adb push testset /sdcard/Android/data/lk.cmb.mcs4302.offload_classifier/files/
+   python experiments/scripts/build_testset.py
+   adb push experiments/data/testset /sdcard/Android/data/lk.cmb.mcs4302.offload_classifier/files/
    ```
-   Without a test set, the built-in sample image is used.
+   The images come from [imagenet-sample-images](https://github.com/EliSchwartz/imagenet-sample-images), which has one real ImageNet image per class. The script takes every 10th class (100 classes across the whole label space) and checks each label by name against `labels.txt`. `manifest.csv` (`filename,class_index,label`) is committed; the images are not. Without a test set, the app uses its built-in sample image.
 2. **Network condition.** Set it in the emulator under *Extended controls → Cellular → Network type / Signal strength*, and type the same label (`wifi`, `4g`, `3g`, `poor`) in the benchmark screen.
 3. **Run.** Open the benchmark screen (speedometer icon), choose the modes, models, upload formats and repetitions, and press Run. Warm-up runs are not logged. For each image, the combinations run back to back in random order, so every location sees the same network conditions.
 4. **Collect the CSV:**
