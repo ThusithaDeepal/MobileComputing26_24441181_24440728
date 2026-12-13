@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 from ai_edge_litert.interpreter import Interpreter  # LiteRT = new name of the TFLite runtime
 
@@ -45,7 +45,7 @@ class Classifier:
 
     def predict(self, image_bytes: bytes, labels: list) -> Prediction:
         t0 = time.perf_counter()
-        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        img = ImageOps.exif_transpose(Image.open(io.BytesIO(image_bytes))).convert("RGB")
         t1 = time.perf_counter()
 
         img = img.resize((self.width, self.height), Image.BILINEAR)

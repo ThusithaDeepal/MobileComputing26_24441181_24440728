@@ -50,15 +50,21 @@ def main() -> None:
     tmp.mkdir(exist_ok=True)
 
     for archive_name, (url, member, out_name) in ARCHIVES.items():
+        if (BACKEND_MODELS / out_name).exists():
+            print(f"  already have {out_name}")
+            continue
         archive = tmp / archive_name
         download(url, archive)
         extract_member(archive, member, BACKEND_MODELS / out_name)
         print(f"  -> {out_name}")
 
-    labels_archive = tmp / "labels.tgz"
-    download(LABELS_URL, labels_archive)
-    extract_member(labels_archive, "labels.txt", BACKEND_MODELS / "labels.txt")
-    print("  -> labels.txt")
+    if (BACKEND_MODELS / "labels.txt").exists():
+        print("  already have labels.txt")
+    else:
+        labels_archive = tmp / "labels.tgz"
+        download(LABELS_URL, labels_archive)
+        extract_member(labels_archive, "labels.txt", BACKEND_MODELS / "labels.txt")
+        print("  -> labels.txt")
 
     shutil.rmtree(tmp)
 
