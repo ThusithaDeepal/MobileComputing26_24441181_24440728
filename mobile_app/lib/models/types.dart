@@ -33,6 +33,7 @@ enum UploadFormat {
 
 class Top5Entry {
   final String label;
+  final int index;
   final double confidence;
-  const Top5Entry(this.label, this.confidence);
+  const Top5Entry(this.label, this.index, this.confidence);
 }

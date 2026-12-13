@@ -69,7 +69,7 @@ class LocalClassifier {
     final r = await Isolate.run(() => _runJob(job));
 
     final top5 = [
-      for (final i in r.top5) Top5Entry(i < labels.length ? labels[i] : '#$i', r.scores[i])
+      for (final i in r.top5) Top5Entry(i < labels.length ? labels[i] : '#$i', i, r.scores[i])
     ];
     return LocalInference(r.top5.first, r.scores[r.top5.first], top5, r.decodeMs,
         r.preprocessMs, r.inferenceMs);

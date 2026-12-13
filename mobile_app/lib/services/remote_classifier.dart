@@ -27,7 +27,7 @@ class RemoteInference {
         confidence = (j['confidence'] as num).toDouble(),
         top5 = [
           for (final t in j['top5'] as List)
-            Top5Entry(t['label'] as String, (t['confidence'] as num).toDouble())
+            Top5Entry(t['label'] as String, t['index'] as int, (t['confidence'] as num).toDouble())
         ],
         decodeMs = (j['decode_ms'] as num).toDouble(),
         preprocessMs = (j['preprocess_ms'] as num).toDouble(),

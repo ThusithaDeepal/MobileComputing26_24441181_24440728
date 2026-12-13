@@ -51,6 +51,30 @@ For the cloud server, deploy the same image and set `SERVER_ROLE=cloud`. Cloud h
 | `POST /bandwidth` | raw body upload, used to estimate uplink bandwidth |
 | `POST /classify?model=float\|quant` | multipart `file` → label, confidence, top-5, `decode_ms`, `preprocess_ms`, `inference_ms`, `server_total_ms`, `bytes_received` |
 
+## Running a benchmark (app → CSV)
+
+Always measure with a **release** build. A debug build makes on-device decoding and preprocessing about 10× slower, which would bias every comparison.
+
+```bash
+cd mobile_app
+flutter build apk --release
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+1. **Test set (optional).** Put images and a `manifest.csv` (`filename,class_index`, where the index is the line number in `labels.txt`, 0 = background) in a `testset/` folder, then push it to the phone:
+   ```bash
+   adb push testset /sdcard/Android/data/lk.cmb.mcs4302.offload_classifier/files/
+   ```
+   Without a test set, the built-in sample image is used.
+2. **Network condition.** Set it in the emulator under *Extended controls → Cellular → Network type / Signal strength*, and type the same label (`wifi`, `4g`, `3g`, `poor`) in the benchmark screen.
+3. **Run.** Open the benchmark screen (speedometer icon), choose the modes, models, upload formats and repetitions, and press Run. Warm-up runs are not logged. For each image, the combinations run back to back in random order, so every location sees the same network conditions.
+4. **Collect the CSV:**
+   ```bash
+   adb pull /sdcard/Android/data/lk.cmb.mcs4302.offload_classifier/files/results/. experiments/results/raw/
+   ```
+
+Each CSV row is one classification. The columns include the network label, the image, correctness (top-1/top-5), total, decode, preprocess, inference, server and network time, bytes uploaded, retry attempts, and for Auto mode the choice, the predicted time per location and the measured RTT and bandwidth.
+
 ## Experiments
 
 | ID | Question | Measures |

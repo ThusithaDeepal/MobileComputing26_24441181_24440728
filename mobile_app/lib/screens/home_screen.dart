@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../models/result.dart';
 import '../models/types.dart';
 import '../services/classification_engine.dart';
+import 'benchmark_screen.dart';
 import 'settings_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -96,6 +97,14 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Offload Classifier'),
         actions: [
+          IconButton(
+            tooltip: 'Benchmark',
+            icon: const Icon(Icons.speed),
+            onPressed: _loading || _loadError != null
+                ? null
+                : () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => BenchmarkScreen(engine: engine))),
+          ),
           IconButton(
             tooltip: 'Servers',
             icon: const Icon(Icons.dns_outlined),
