@@ -4,7 +4,9 @@ The same files are used on the server (backend/models/) and copied into the Flut
 (mobile_app/assets/models/) so that on-device and server results are directly comparable.
 
 Usage:  python backend/scripts/download_models.py
+        python scripts/download_models.py --out /srv/models     (inside the Docker build)
 """
+import argparse
 import shutil
 import tarfile
 import urllib.request
@@ -45,6 +47,13 @@ def extract_member(archive: Path, member_suffix: str, out: Path) -> None:
 
 
 def main() -> None:
+    global BACKEND_MODELS
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", help="output folder (used inside Docker); skips copying to the app")
+    args = ap.parse_args()
+    if args.out:
+        BACKEND_MODELS = Path(args.out)
+
     BACKEND_MODELS.mkdir(parents=True, exist_ok=True)
     tmp = BACKEND_MODELS / "_downloads"
     tmp.mkdir(exist_ok=True)
@@ -69,7 +78,7 @@ def main() -> None:
     shutil.rmtree(tmp)
 
     # Copy into the Flutter app assets if the app folder exists
-    if (ROOT / "mobile_app").exists():
+    if not args.out and (ROOT / "mobile_app").exists():
         APP_MODELS.mkdir(parents=True, exist_ok=True)
         for name in ("mobilenet_float.tflite", "mobilenet_quant.tflite", "labels.txt"):
             shutil.copy2(BACKEND_MODELS / name, APP_MODELS / name)

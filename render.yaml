@@ -1,0 +1,17 @@
+# Render Blueprint: deploys the same FastAPI image as the edge server, as the CLOUD server.
+# Render dashboard -> New -> Blueprint -> select this repository.
+services:
+  - type: web
+    name: mc-offload-cloud
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    region: singapore        # closest Render region to Sri Lanka
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: false        # deploy manually, so the server does not change in the middle of an experiment
+    envVars:
+      - key: SERVER_ROLE
+        value: cloud
+      - key: NUM_THREADS
+        value: "1"           # the free instance has a fraction of one CPU
