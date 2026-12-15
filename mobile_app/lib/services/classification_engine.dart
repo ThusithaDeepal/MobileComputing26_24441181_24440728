@@ -17,7 +17,8 @@ class ClassificationEngine {
 
   /// 10.0.2.2 is the host laptop as seen from the Android emulator.
   String edgeUrl = 'http://10.0.2.2:8000';
-  String cloudUrl = '';
+  /// Render free tier, Singapore region (see render.yaml).
+  String cloudUrl = 'https://mc-offload-cloud.onrender.com';
 
   /// Network estimates are reused for this long, so Auto mode does not
   /// pay the probing cost on every image.

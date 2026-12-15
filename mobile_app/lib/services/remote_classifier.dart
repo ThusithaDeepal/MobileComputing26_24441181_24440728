@@ -44,13 +44,28 @@ class RemoteClassifier {
     while (true) {
       attempt++;
       try {
+        // Build the whole multipart body before starting the clock and send it
+        // as one buffer, so request_ms measures only the network + server,
+        // not multipart encoding.
+        // Note: after a few seconds idle the keep-alive connection is gone and
+        // a new HTTPS connection costs ~1 s through the emulator (DNS + TCP +
+        // TLS); back-to-back requests reuse the connection (~200 ms to cloud).
         final form = FormData.fromMap({
           'file': MultipartFile.fromBytes(bytes,
               filename: 'image.jpg', contentType: DioMediaType('image', 'jpeg')),
         });
+        final boundary = form.boundary;
+        final body = await form.readAsBytes();
         final sw = Stopwatch()..start();
-        final r = await dio.post<Map<String, dynamic>>('$baseUrl/classify',
-            queryParameters: {'model': model.name}, data: form);
+        final r = await dio.post<Map<String, dynamic>>(
+          '$baseUrl/classify',
+          queryParameters: {'model': model.name},
+          data: Stream.fromIterable([body]),
+          options: Options(headers: {
+            Headers.contentTypeHeader: 'multipart/form-data; boundary=$boundary',
+            Headers.contentLengthHeader: body.length,
+          }),
+        );
         sw.stop();
         return RemoteInference.fromJson(r.data!, sw.elapsedMicroseconds / 1000, attempt);
       } on DioException catch (e) {
