@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../models/result.dart';
 import '../models/types.dart';
+import '../services/benchmark_runner.dart';
 import '../services/classification_engine.dart';
 import 'benchmark_screen.dart';
 import 'settings_sheet.dart';
@@ -49,6 +50,27 @@ class _HomeScreenState extends State<HomeScreen> {
       _loadError = '$e';
     }
     if (mounted) setState(() => _loading = false);
+    if (_loadError == null) await _maybeStartScriptedBenchmark();
+  }
+
+  /// Scripted experiments start the app with intent extras (see MainActivity.kt
+  /// and experiments/scripts/run_experiments.ps1).
+  Future<void> _maybeStartScriptedBenchmark() async {
+    Map<String, String> args;
+    try {
+      args = (await const MethodChannel('launch_args').invokeMapMethod<String, String>('get')) ??
+          {};
+    } catch (_) {
+      return;
+    }
+    if (args['bench'] != '1' || !mounted) return;
+    if (args['edge_url'] != null) engine.edgeUrl = args['edge_url']!;
+    if (args['cloud_url'] != null) engine.cloudUrl = args['cloud_url']!;
+    Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) =>
+                BenchmarkScreen(engine: engine, autoStart: BenchmarkConfig.fromArgs(args))));
   }
 
   Future<void> _loadSample() async {

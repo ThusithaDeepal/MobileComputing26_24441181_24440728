@@ -76,6 +76,36 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 
 Each CSV row is one classification. The columns include the network label, the image, correctness (top-1/top-5), total, decode, preprocess, inference, server and network time, bytes uploaded, retry attempts, and for Auto mode the choice, the predicted time per location and the measured RTT and bandwidth.
 
+### Scripted runs (all network profiles)
+
+`run_experiments.ps1` automates steps 2–4. For each profile, it shapes the emulator network, starts the app with the benchmark settings as intent extras, waits until the app writes `results/LAST_DONE.txt`, and pulls the CSV into `experiments/results/raw/`.
+
+```powershell
+docker start mc-edge                      # edge server on the laptop, port 8000
+powershell -ExecutionPolicy Bypass -File experiments/scripts/run_experiments.ps1
+# options: -Profiles wifi,4g,hspa,3g,edge  -Reps 3  -MaxImages 0  -Modes device,edge,cloud,auto
+#          -Models float,quant  -Formats original,compressed  -Warmup 2  -EdgeUrl http://<lan-ip>:8000
+```
+
+| Profile | Emulator speed / delay | Wi-Fi | Images |
+|---|---|---|---|
+| wifi | full / none | on | 100 |
+| 4g | lte / none | off | 100 |
+| hspa | hsdpa / umts | off | 50 |
+| 3g | umts / umts | off | 20 |
+| edge | edge / edge | off | 10 |
+
+The emulator applies `network speed/delay` **only to the mobile-data link**, so the script turns emulator Wi-Fi off for the cellular profiles. The edge server is reached through the laptop's LAN IP, because `10.0.2.2` bypasses the shaping. At the end, the script restores full speed and Wi-Fi. The slow profiles take a long time, so start with `-Profiles wifi -MaxImages 5` to check the setup.
+
+### Analysis
+
+```bash
+pip install pandas matplotlib
+python experiments/scripts/analyze.py
+```
+
+The script reads every CSV in `experiments/results/raw/` and leaves out failed rows (they are listed in `tables/errors.csv`). It writes `experiments/results/tables/*.csv`, `figures/*.png` and `summary.md` for E1–E5. Trial runs are kept apart in `experiments/results/trial/`.
+
 ## Experiments
 
 | ID | Question | Measures |

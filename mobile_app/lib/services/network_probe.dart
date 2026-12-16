@@ -18,10 +18,12 @@ class NetworkEstimate {
 
 /// Active probing used by Auto mode:
 ///  RTT    = median of [pings] small GET /ping requests (first one discarded: connection setup)
-///  uplink = blob bits / (upload time - RTT - server time)
+///  uplink = blob bits / (upload request time - RTT)
 class NetworkProbe {
   Future<NetworkEstimate> probe(String baseUrl,
-      {int pings = 5, int blobBytes = 128 * 1024}) async {
+      // 64 KB: large enough to measure fast links, small enough that probing a
+      // 3G link (~0.3 Mbps) costs ~2 s instead of ~4 s with 128 KB.
+      {int pings = 5, int blobBytes = 64 * 1024}) async {
     final total = Stopwatch()..start();
     final opts = Options(receiveTimeout: const Duration(seconds: 10));
 
@@ -41,7 +43,7 @@ class NetworkProbe {
       blob[i] = rnd.nextInt(256); // random bytes: not compressible
     }
     final sw = Stopwatch()..start();
-    final r = await dio.post<Map<String, dynamic>>(
+    await dio.post<Map<String, dynamic>>(
       '$baseUrl/bandwidth',
       data: Stream.fromIterable([blob]),
       options: Options(headers: {
@@ -50,8 +52,10 @@ class NetworkProbe {
       }),
     );
     final elapsed = sw.elapsedMicroseconds / 1000;
-    final serverMs = (r.data?['server_ms'] as num?)?.toDouble() ?? 0;
-    final uploadMs = max(elapsed - rtt - serverMs, 1.0);
+    // Do NOT subtract the server's own timing here: /bandwidth does no work, and on
+    // a direct connection (edge) the server's clock already runs while the body is
+    // still arriving, so subtracting it removes the upload time itself.
+    final uploadMs = max(elapsed - rtt, 1.0);
     final mbps = blob.length * 8 / (uploadMs / 1000) / 1e6;
 
     return NetworkEstimate(rtt, mbps, total.elapsedMicroseconds / 1000, DateTime.now());

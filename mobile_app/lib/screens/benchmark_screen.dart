@@ -8,7 +8,10 @@ import '../services/classification_engine.dart';
 
 class BenchmarkScreen extends StatefulWidget {
   final ClassificationEngine engine;
-  const BenchmarkScreen({super.key, required this.engine});
+
+  /// When set (scripted run), the screen takes this configuration and starts at once.
+  final BenchmarkConfig? autoStart;
+  const BenchmarkScreen({super.key, required this.engine, this.autoStart});
 
   @override
   State<BenchmarkScreen> createState() => _BenchmarkScreenState();
@@ -37,7 +40,27 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
   @override
   void initState() {
     super.initState();
-    _reload();
+    final c = widget.autoStart;
+    if (c != null) {
+      _label.text = c.networkLabel;
+      _modes
+        ..clear()
+        ..addAll(c.modes);
+      _models
+        ..clear()
+        ..addAll(c.models);
+      _formats
+        ..clear()
+        ..addAll(c.formats);
+      _reps = c.repetitions;
+      _warmup = c.warmupRuns;
+      _maxImages = c.maxImages;
+      _shuffle = c.shuffleOrder;
+      _probeEvery = c.probeEveryAutoRun;
+    }
+    _reload().then((_) {
+      if (c != null && mounted) _start();
+    });
   }
 
   Future<void> _reload() async {

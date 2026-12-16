@@ -39,6 +39,32 @@ class BenchmarkConfig {
     this.shuffleOrder = true,
     this.probeEveryAutoRun = false,
   });
+
+  /// Build from launch-intent extras (all strings), e.g.
+  /// network=3g modes=device,edge,cloud,auto models=float,quant
+  /// formats=original,compressed reps=3 warmup=2 max_images=20 shuffle=1 probe_every=0
+  factory BenchmarkConfig.fromArgs(Map<String, String> a) {
+    Set<T> parse<T extends Enum>(String? s, List<T> values, Set<T> fallback) {
+      if (s == null || s.trim().isEmpty) return fallback;
+      final names = s.split(',').map((e) => e.trim().toLowerCase()).toSet();
+      final out = values.where((v) => names.contains(v.name)).toSet();
+      return out.isEmpty ? fallback : out;
+    }
+
+    int i(String k, int d) => int.tryParse(a[k] ?? '') ?? d;
+    bool b(String k, bool d) => a[k] == null ? d : a[k] == '1' || a[k] == 'true';
+    return BenchmarkConfig(
+      modes: parse(a['modes'], ExecMode.values, {ExecMode.device, ExecMode.edge}),
+      models: parse(a['models'], ModelType.values, {ModelType.float}),
+      formats: parse(a['formats'], UploadFormat.values, {UploadFormat.original}),
+      repetitions: i('reps', 3),
+      warmupRuns: i('warmup', 2),
+      maxImages: i('max_images', 0),
+      networkLabel: a['network'] ?? 'wifi',
+      shuffleOrder: b('shuffle', true),
+      probeEveryAutoRun: b('probe_every', false),
+    );
+  }
 }
 
 /// One combination of settings that is run for every image.
@@ -225,6 +251,9 @@ class BenchmarkRunner {
     } finally {
       await sink.flush();
       await sink.close();
+      // Marker for scripted runs (experiments/scripts/run_experiments.ps1)
+      await File('${resultsDir.path}/LAST_DONE.txt')
+          .writeAsString('${_cancelled ? 'cancelled' : 'finished'} ${file.path}\n');
     }
     yield BenchmarkProgress(done, total, _cancelled ? 'Cancelled' : 'Finished', stats, file.path,
         true);
