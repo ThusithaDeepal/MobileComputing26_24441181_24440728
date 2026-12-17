@@ -1,0 +1,16 @@
+Project title:
+Adaptive On-Device vs Edge/Cloud Offloading for Mobile Image Classification
+
+Module:
+MCS4302 Mobile Computing - Group Project
+
+Group members:
+1. W.T.D Winisinghe  - 24441181
+2. E.R.S Niroshana   - 24440728
+
+GitHub repository:
+https://github.com/ThusithaDeepal/MobileComputing26_24441181_24440728
+(final version: tag v1.0-final)
+
+Demo video (YouTube, unlisted):
+<add link here>
