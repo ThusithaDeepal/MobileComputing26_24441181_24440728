@@ -1,0 +1,11 @@
+model,location,upload_format,n,top1,top5,images,inference_mean_ms,inference_p95_ms,model_size_mb
+float,cloud,compressed,840,77.50,95.00,100,42.88,94.03,16.90
+float,cloud,original,838,81.74,97.49,100,42.88,94.03,16.90
+float,device,original,840,82.86,97.50,100,53.63,91.87,16.90
+float,edge,compressed,840,77.50,95.00,100,5.49,7.87,16.90
+float,edge,original,840,81.79,97.50,100,5.49,7.87,16.90
+quant,cloud,compressed,840,81.79,92.86,100,67.41,106.03,4.28
+quant,cloud,original,840,80.36,96.79,100,67.41,106.03,4.28
+quant,device,original,840,83.57,97.50,100,572.05,774.61,4.28
+quant,edge,compressed,840,81.79,92.86,100,4.50,6.60,4.28
+quant,edge,original,840,80.36,96.79,100,4.50,6.60,4.28

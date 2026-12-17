@@ -349,6 +349,8 @@ def e3(df: pd.DataFrame, md: list[str]) -> None:
                     for n in nets] for f in fmts}
         bar_group(ax, nets, series, {"original": NEUTRAL, "compressed": LOC_COLORS[loc]},
                   labels=FORMAT_LABEL, p95s=tips)
+        if sub["total_p95_ms"].max() / max(sub["total_mean_ms"].min(), 1e-9) > 20:
+            ax.set_yscale("log")  # fast networks would vanish next to 3G/EDGE on a linear axis
         ax.set_title(f"{loc.capitalize()} latency")
         ax.set_xlabel("Network condition")
         ax.set_ylabel("End-to-end latency (ms)")
@@ -424,9 +426,15 @@ def e4(df: pd.DataFrame, md: list[str]) -> None:
                     fontsize=8, color=INK2, va="bottom")
         ax.scatter(s["uplink_mbps"], s["t_offload_measured_ms"], s=40, color=LOC_COLORS[loc],
                    edgecolor="white", linewidth=2, zorder=4, label="Measured")
-        for r in s.itertuples():
-            ax.annotate(r.network, (r.uplink_mbps, r.t_offload_measured_ms), xytext=(5, 4),
-                        textcoords="offset points", fontsize=8, color=INK2)
+        # points with similar bandwidth sit close together: alternate labels above/below
+        prev_x, below = None, False
+        for r in s.sort_values("uplink_mbps").itertuples():
+            close = prev_x is not None and abs(np.log10(r.uplink_mbps / prev_x)) < 0.5
+            below = (not below) if close else False
+            ax.annotate(r.network, (r.uplink_mbps, r.t_offload_measured_ms),
+                        xytext=(6, -11 if below else 4), textcoords="offset points",
+                        fontsize=8, color=INK2)
+            prev_x = r.uplink_mbps
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.grid(axis="x", visible=True)

@@ -1,0 +1,5 @@
+file,network,mode,model,upload_format,error
+bench_3g_2026-12-16T21-30-49.csv,3g,cloud,float,original,"DioException [unknown]: null
+Error: HttpException: Connection reset by peer, uri = https://mc-offload-cloud.onrender.com/classify?model=float"
+bench_3g_2026-12-16T21-30-49.csv,3g,cloud,float,original,"DioException [unknown]: null
+Error: HttpException: Connection reset by peer, uri = https://mc-offload-cloud.onrender.com/classify?model=float"
