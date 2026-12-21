@@ -1,12 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../models/result.dart';
 import '../models/types.dart';
 import '../services/benchmark_runner.dart';
 import '../services/classification_engine.dart';
+import '../services/image_service.dart';
+import '../widgets/classification_result_card.dart';
 import 'benchmark_screen.dart';
 import 'settings_sheet.dart';
 
@@ -19,7 +20,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _picker = ImagePicker();
+  final _images = ImageService();
 
   bool _loading = true;
   String? _loadError;
@@ -74,21 +75,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadSample() async {
-    final data = await rootBundle.load('assets/samples/sample.jpg');
+    final sample = await _images.loadSample();
+    if (!mounted) return;
     setState(() {
-      _image = data.buffer.asUint8List();
-      _imageName = 'sample.jpg';
+      _image = sample.bytes;
+      _imageName = sample.name;
       _result = null;
     });
   }
 
-  Future<void> _pick(ImageSource source) async {
-    final file = await _picker.pickImage(source: source);
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
+  Future<void> _pick(Future<SelectedImage?> Function() select) async {
+    final image = await select();
+    if (!mounted || image == null) return;
     setState(() {
-      _image = bytes;
-      _imageName = file.name;
+      _image = image.bytes;
+      _imageName = image.name;
       _result = null;
       _error = null;
     });
@@ -196,7 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
             color: Theme.of(context).colorScheme.errorContainer,
             child: Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
           ),
-        if (_result != null) _ResultCard(result: _result!),
+        if (_result != null) ClassificationResultCard(result: _result!),
       ],
     );
   }
@@ -236,77 +237,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: const Icon(Icons.image_outlined)),
                 IconButton(
                     tooltip: 'Gallery',
-                    onPressed: _busy ? null : () => _pick(ImageSource.gallery),
+                    onPressed: _busy ? null : () => _pick(_images.fromGallery),
                     icon: const Icon(Icons.photo_library_outlined)),
                 IconButton(
                     tooltip: 'Camera',
-                    onPressed: _busy ? null : () => _pick(ImageSource.camera),
+                    onPressed: _busy ? null : () => _pick(_images.fromCamera),
                     icon: const Icon(Icons.photo_camera_outlined)),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ResultCard extends StatelessWidget {
-  final ClassificationResult result;
-  const _ResultCard({required this.result});
-
-  @override
-  Widget build(BuildContext context) {
-    final r = result;
-    final t = Theme.of(context).textTheme;
-    String ms(double? v) => v == null ? '-' : '${v.toStringAsFixed(1)} ms';
-
-    final rows = <(String, String)>[
-      ('Ran on', '${r.location.name.toUpperCase()}${r.mode == ExecMode.auto ? '  (Auto)' : ''}'),
-      ('Model', r.model.label),
-      ('Total time', ms(r.totalMs)),
-      ('Inference', ms(r.inferenceMs)),
-      ('Decode + preprocess', ms(r.decodeMs + r.preprocessMs)),
-      if (r.location != Location.device) ...[
-        ('Server total', ms(r.serverTotalMs)),
-        ('Network', ms(r.networkMs)),
-        ('Uploaded', '${(r.uploadBytes / 1024).toStringAsFixed(1)} KB'),
-        if (r.attempts > 1) ('Attempts', '${r.attempts}'),
-      ],
-      if (r.clientPrepMs > 0) ('Compression', ms(r.clientPrepMs)),
-      if (r.probeMs > 0) ('Network probe', ms(r.probeMs)),
-    ];
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(r.label, style: t.headlineSmall),
-            Text('${(r.confidence * 100).toStringAsFixed(1)} % confidence',
-                style: t.bodyMedium),
-            const Divider(height: 24),
-            for (final (k, v) in rows)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(children: [
-                  Expanded(child: Text(k, style: t.bodyMedium)),
-                  Text(v, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                ]),
-              ),
-            if (r.decision != null) ...[
-              const Divider(height: 24),
-              Text('Auto decision (predicted)', style: t.labelLarge),
-              const SizedBox(height: 4),
-              Text(r.decision!.explanation, style: t.bodySmall),
-            ],
-            const Divider(height: 24),
-            Text('Top 5', style: t.labelLarge),
-            for (final e in r.top5)
-              Text('${(e.confidence * 100).toStringAsFixed(1)} %  ${e.label}', style: t.bodySmall),
-          ],
-        ),
       ),
     );
   }
