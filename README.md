@@ -51,6 +51,34 @@ For the cloud server, deploy the same image and set `SERVER_ROLE=cloud`. Cloud h
 | `POST /bandwidth` | raw body upload, used to estimate uplink bandwidth |
 | `POST /classify?model=float\|quant` | multipart `file` → label, confidence, top-5, `decode_ms`, `preprocess_ms`, `inference_ms`, `server_total_ms`, `bytes_received` |
 
+### Backend structure and tests
+
+The same application runs on the laptop and in the cloud. A classification request
+passes through the following layers.
+
+1. `backend/app/main.py` reads the environment and creates one service per worker.
+2. `backend/app/routes.py` defines the FastAPI endpoints, validates the model query
+   parameter and maps upload errors to HTTP responses.
+3. `backend/app/service.py` checks the upload size, selects the requested model and
+   returns the prediction and timings used by Flutter.
+4. `backend/app/classifier.py` decodes the image, prepares the tensor, runs LiteRT
+   and maps the five highest scores to labels.
+
+The server timer starts when the service reads the parsed file. Network transfer
+and multipart parsing happen before that timer starts. The 10 MiB limit applies
+to the image read by the service. Empty or unreadable images return HTTP 400,
+oversized images return 413 and prediction errors retain the original HTTP 400 response.
+
+To run the backend tests from the repository root with Python 3.12, use a
+virtual environment and the same downloaded models as the mobile demo.
+
+```powershell
+python backend/scripts/download_models.py
+cd backend
+python -m pip install -r requirements-test.txt
+python -m unittest discover -s tests -v
+```
+
 ## Running a benchmark (app → CSV)
 
 Always measure with a **release** build. A debug build makes on-device decoding and preprocessing about 10× slower, which would bias every comparison.
