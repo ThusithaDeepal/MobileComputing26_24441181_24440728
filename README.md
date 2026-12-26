@@ -148,5 +148,5 @@ The script reads every CSV in `experiments/results/raw/` and leaves out failed r
 
 | Student | Responsibility |
 |---|---|
-| Student 1 | Flutter app, on-device TFLite, Auto mode |
-| Student 2 | FastAPI backend, Docker/cloud deploy, experiment scripts and analysis |
+| 24441181 | Flutter app, on-device TFLite, Auto mode |
+| 24440728 | FastAPI backend, Docker/cloud deploy, experiment scripts and analysis |
