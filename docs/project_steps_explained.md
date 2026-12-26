@@ -54,7 +54,12 @@ The script copies the **same files** into both the backend and the Flutter app (
 
 **What we did:** wrote `backend/app/`:
 - `classifier.py` loads a `.tflite` model with **LiteRT** (the new name for TensorFlow Lite). It resizes the image to 224×224, normalises it (float32 → [-1, 1]; uint8 → raw 0–255), runs inference and returns the top-5 with class indices.
-- `main.py` is the FastAPI app with four endpoints:
+- The API is split into three layers (refactored on 21 Dec):
+  - `main.py` builds the app and loads both models once;
+  - `routes.py` holds the HTTP endpoints and maps errors to 400/413/422;
+  - `service.py` (`ClassificationService`) validates the upload, runs the model and returns the result and timings.
+
+  The endpoints are:
 
 | Endpoint | Purpose |
 |---|---|
@@ -66,6 +71,8 @@ The script copies the **same files** into both the backend and the Flutter app (
 **Problems and fixes**
 - An older LiteRT version crashed on load. We pinned **LiteRT 2.4.1** in `requirements.txt`.
 - `labels.txt` contains entries like `653:military uniform`. The server strips the number.
+
+**Automated tests:** `backend/tests/test_api.py` has 5 tests covering health and probes, float32 and uint8 responses, bad requests, the size limit and the error handling. Run them with `cd backend; pip install -r requirements-test.txt; python -m unittest discover -s tests -v`.
 
 **Test:** the standard Grace Hopper photo gives *military uniform*: float32 0.890 (4–6 ms inference), quant 0.898 (2.6–3.6 ms).
 
@@ -120,6 +127,7 @@ docker run -d --name mc-edge -p 8000:8000 mc-offload-server
 ## Step 7: User interface, tests, and running on the emulator
 
 **What we did**
+- `image_service.dart` loads the sample or picks a photo from the gallery or camera. `widgets/classification_result_card.dart` draws the result card. Both were split out of the home screen on 21 Dec.
 - `home_screen.dart`: choose an image (sample, gallery or camera), choose where to run (On-device / Edge / Cloud / Auto), the model and the upload format, then Classify. The result card shows the label, confidence, total time, inference time, preprocessing, server time, network time, bytes uploaded, the probe time and Auto's predicted times.
 - `settings_sheet.dart`: the edge and cloud URLs, with a *Test* button that shows RTT and upload speed.
 - `test/auto_decider_test.dart`: unit tests for the decision formula (all pass; `flutter analyze` is clean).
@@ -242,7 +250,7 @@ Converted it to **`docs/report.docx`** (20 A4 pages) with a cover page, table of
 - **Video script:** `docs/demo_video_script.md` is a 6-minute shot list with narration lines for both of you.
 - **`project_info.txt`:** title, names, IDs, repo link and the video link (to fill in).
 
-**Still to do:** record the narration and upload the video (Unlisted); add the YouTube link to the report, slides and `project_info.txt`; tag `v1.0-final`.
+**Demo video (unlisted):** https://youtu.be/3yQhwETrs-U
 
 ---
 

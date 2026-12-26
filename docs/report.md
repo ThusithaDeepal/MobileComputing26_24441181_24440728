@@ -6,7 +6,7 @@
 |---|---|
 | Group members | W.T.D Winisinghe (24441181), E.R.S Niroshana (24440728) |
 | Repository | https://github.com/ThusithaDeepal/MobileComputing26_24441181_24440728 (tag `v1.0-final`) |
-| Demo video | `<unlisted YouTube link>` |
+| Demo video | https://youtu.be/3yQhwETrs-U |
 
 ---
 
@@ -126,12 +126,26 @@ Repository layout: `mobile_app/` (Flutter), `backend/` (FastAPI and Docker), `ex
 - **`services/network_probe.dart`**: one warm-up ping, then 5 × `GET /ping` (median RTT), then a 64 KB `POST /bandwidth`. Uplink speed = `bits / (elapsed − RTT)`.
 - **`services/auto_decider.dart`**: the time model and the EWMA estimates; it is unit-tested (`test/auto_decider_test.dart`).
 - **`services/image_utils.dart`**: optional compression to 224×224 JPEG (quality 85) in an isolate, so the server receives exactly the model's input size.
+- **`services/image_service.dart`**: loads the built-in sample or picks a photo from the gallery or camera. It keeps the original bytes, so upload compression stays a separate choice.
+- **`screens/home_screen.dart`** + **`widgets/classification_result_card.dart`**: the main screen (mode, model and upload-format selectors) and the result card (label, confidence, every timing, bytes uploaded, probe time and Auto's predicted times).
 - **`services/benchmark_runner.dart`**: loads `manifest.csv` and the test images from app storage. It runs every (mode × model × format) combination for each image in a **shuffled order**, so all locations see the same network conditions. It discards warm-up runs and writes the CSV (35 columns, including correctness, all timings, bytes and Auto's predictions). It can be started from `adb` through intent extras (`MainActivity.kt` → `MethodChannel`), which lets the whole experiment run without anyone touching the emulator.
 
 ### 6.2 Backend (`backend/`)
 
-- **`app/main.py`**: endpoints `GET /health`, `GET /ping`, `POST /bandwidth` (returns bytes received and server time) and `POST /classify?model=float|quant` (returns label, top-5, confidence, and decode, preprocess, inference and server-total times).
+The backend has three layers: HTTP routes, application logic, and the model.
+
+- **`app/main.py`**: builds the FastAPI app, adds CORS, creates one `ClassificationService` per worker (both interpreters are loaded before the first request) and mounts the router.
+- **`app/routes.py`**: the HTTP layer. Endpoints `GET /health`, `GET /ping`, `POST /bandwidth` (returns bytes received and server time) and `POST /classify?model=float|quant`. `/classify` is a synchronous handler, so blocking inference runs in FastAPI's thread pool instead of on the event loop. Service errors become HTTP status codes: an empty or undecodable image gives 400, more than 10 MB gives 413, and an unknown model gives 422.
+- **`app/service.py`**: `ClassificationService`, the classification logic, independent of HTTP. It checks the upload, runs the selected model and returns the label, top-5, confidence, and decode, preprocess, inference and server-total times. The server-total timer covers reading the parsed upload through to the prediction. Multipart parsing, network transfer and JSON serialisation are excluded, so `network = total − server_total` on the client stays valid.
 - **`app/classifier.py`**: LiteRT interpreter with a thread lock. Preprocessing matches the app's (EXIF transpose, bilinear resize, the same normalisation). uint8 outputs are dequantised.
+- **`tests/test_api.py`**: five automated API tests using FastAPI's `TestClient` with the real models and the app's sample photo:
+  - health and both probe endpoints;
+  - the response for float32 and uint8 (*military uniform*, class 653, top-5, consistent timings);
+  - bad requests (400 and 422);
+  - the 10 MB size limit (413);
+  - a model failure returning the original error message.
+
+  Run them with `python -m unittest discover -s tests -v`.
 - **`Dockerfile`** + **`render.yaml`**: `python:3.11-slim`. If the models are missing, they are downloaded at build time, so the cloud build works straight from the Git repository. The `SERVER_ROLE` and `NUM_THREADS` variables distinguish edge from cloud.
 
 ### 6.3 Experiment tooling (`experiments/scripts/`)
